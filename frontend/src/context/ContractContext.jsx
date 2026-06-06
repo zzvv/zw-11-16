@@ -9,6 +9,7 @@ export const ContractProvider = ({ children }) => {
   const [contracts, setContracts] = useState([])
   const [stats, setStats] = useState(null)
   const [alerts, setAlerts] = useState([])
+  const [trend, setTrend] = useState([])
   const [loading, setLoading] = useState(false)
 
   const fetchContracts = useCallback(async (filters = {}) => {
@@ -43,6 +44,15 @@ export const ContractProvider = ({ children }) => {
     }
   }, [])
 
+  const fetchTrend = useCallback(async (months = 6) => {
+    try {
+      const res = await axios.get(`${API_BASE}/dashboard/trend`, { params: { months } })
+      setTrend(res.data.data || [])
+    } catch (err) {
+      console.error(err)
+    }
+  }, [])
+
   const createContract = async (data) => {
     const res = await axios.post(`${API_BASE}/contracts`, data)
     await fetchContracts()
@@ -70,12 +80,13 @@ export const ContractProvider = ({ children }) => {
     fetchContracts()
     fetchStats()
     fetchAlerts()
-  }, [fetchContracts, fetchStats, fetchAlerts])
+    fetchTrend(6)
+  }, [fetchContracts, fetchStats, fetchAlerts, fetchTrend])
 
   return (
     <ContractContext.Provider value={{
-      contracts, stats, alerts, loading,
-      fetchContracts, fetchStats, fetchAlerts,
+      contracts, stats, alerts, trend, loading,
+      fetchContracts, fetchStats, fetchAlerts, fetchTrend,
       createContract, updateContract, deleteContract, importContracts
     }}>
       {children}

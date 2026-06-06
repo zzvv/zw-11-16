@@ -64,6 +64,38 @@ router.get('/calendar', async (req, res) => {
   }
 });
 
+// 签约趋势（按月统计新签合同金额和数量）
+router.get('/trend', async (req, res) => {
+  try {
+    const months = parseInt(req.query.months) || 6;
+    const endDate = moment().endOf('month').toDate();
+    const startDate = moment().subtract(months - 1, 'months').startOf('month').toDate();
+
+    const contracts = await Contract.find({
+      signDate: { $gte: startDate, $lte: endDate }
+    }).select('amount signDate');
+
+    const monthData = [];
+    for (let i = months - 1; i >= 0; i--) {
+      const m = moment().subtract(i, 'months');
+      const monthKey = m.format('YYYY-MM');
+      const monthLabel = m.format('MM月');
+      const monthStart = m.startOf('month').toDate();
+      const monthEnd = m.endOf('month').toDate();
+
+      const monthContracts = contracts.filter(c => c.signDate >= monthStart && c.signDate <= monthEnd);
+      const count = monthContracts.length;
+      const amount = monthContracts.reduce((sum, c) => sum + (c.amount || 0), 0);
+
+      monthData.push({ month: monthKey, label: monthLabel, count, amount });
+    }
+
+    res.json({ success: true, data: monthData });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // 预警列表
 router.get('/alerts', async (req, res) => {
   try {

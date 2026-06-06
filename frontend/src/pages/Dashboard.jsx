@@ -1,11 +1,13 @@
 import { useContracts } from '../context/ContractContext'
 import { FileText, AlertTriangle, DollarSign, TrendingUp } from 'lucide-react'
-import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
+import { useState } from 'react'
+import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ComposedChart, Line, Legend } from 'recharts'
 
 const COLORS = ['#3b82f6', '#f59e0b', '#22c55e', '#ef4444']
 
 export default function Dashboard() {
-  const { stats, contracts } = useContracts()
+  const { stats, contracts, trend, fetchTrend } = useContracts()
+  const [trendMonths, setTrendMonths] = useState(6)
 
   const typeData = contracts.reduce((acc, c) => {
     const item = acc.find(x => x.name === c.type)
@@ -100,6 +102,45 @@ export default function Dashboard() {
             </BarChart>
           </ResponsiveContainer>
         </div>
+      </div>
+
+      {/* Signing Trend */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-semibold text-gray-700">签约趋势</h3>
+          <div className="flex gap-2">
+            <button
+              className={`px-3 py-1 text-sm rounded-lg transition-colors ${trendMonths === 6 ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              onClick={() => { setTrendMonths(6); fetchTrend(6) }}
+            >
+              近6个月
+            </button>
+            <button
+              className={`px-3 py-1 text-sm rounded-lg transition-colors ${trendMonths === 12 ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              onClick={() => { setTrendMonths(12); fetchTrend(12) }}
+            >
+              近12个月
+            </button>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={300}>
+          <ComposedChart data={trend}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="label" />
+            <YAxis yAxisId="left" tickFormatter={v => `¥${(v / 10000).toFixed(0)}万`} />
+            <YAxis yAxisId="right" orientation="right" />
+            <Tooltip
+              formatter={(value, name) => {
+                if (name === 'amount') return [`¥${value.toLocaleString()}`, '签约金额']
+                if (name === 'count') return [value, '签约数量']
+                return [value, name]
+              }}
+            />
+            <Legend formatter={(value) => value === 'amount' ? '签约金额' : '签约数量'} />
+            <Bar yAxisId="left" dataKey="amount" fill="#3b82f6" radius={[4, 4, 0, 0]} name="amount" />
+            <Line yAxisId="right" type="monotone" dataKey="count" stroke="#f59e0b" strokeWidth={2} dot={{ r: 4 }} name="count" />
+          </ComposedChart>
+        </ResponsiveContainer>
       </div>
 
       {/* Execution summary */}
