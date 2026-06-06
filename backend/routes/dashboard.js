@@ -72,8 +72,8 @@ router.get('/trend', async (req, res) => {
     const startDate = moment().subtract(months - 1, 'months').startOf('month').toDate();
 
     const contracts = await Contract.find({
-      signDate: { $gte: startDate, $lte: endDate }
-    }).select('amount signDate');
+      createdAt: { $gte: startDate, $lte: endDate }
+    }).select('amount createdAt');
 
     const monthData = [];
     for (let i = months - 1; i >= 0; i--) {
@@ -83,7 +83,7 @@ router.get('/trend', async (req, res) => {
       const monthStart = m.startOf('month').toDate();
       const monthEnd = m.endOf('month').toDate();
 
-      const monthContracts = contracts.filter(c => c.signDate >= monthStart && c.signDate <= monthEnd);
+      const monthContracts = contracts.filter(c => c.createdAt >= monthStart && c.createdAt <= monthEnd);
       const count = monthContracts.length;
       const amount = monthContracts.reduce((sum, c) => sum + (c.amount || 0), 0);
 
